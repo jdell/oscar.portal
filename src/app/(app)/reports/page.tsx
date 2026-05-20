@@ -15,9 +15,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { api, ApiError } from "@/lib/api";
+import { requireSession } from "@/lib/auth";
 import { formatDate } from "@/lib/utils";
 import type {
   DashboardStats,
+  FiscalConfig,
   OutcomesSummary,
   ProgramEffectiveness,
 } from "./types";
@@ -28,6 +30,17 @@ import { AgencyComparison } from "./agency-comparison";
 interface RangeParams {
   from?: string;
   to?: string;
+}
+
+async function loadFiscal(orgId: string): Promise<FiscalConfig> {
+  try {
+    const config = await api.get<{ defaults: { fiscal: FiscalConfig } }>(
+      `/organizations/${orgId}/tenant-config`,
+    );
+    return config.defaults.fiscal;
+  } catch {
+    return { month: 7, day: 1 };
+  }
 }
 
 async function loadStats(range: RangeParams): Promise<DashboardStats | null> {
@@ -89,27 +102,32 @@ export default async function ReportsPage({
     to: sp.to ?? `${lastYear}-12-31`,
   };
 
-  const { stats, outcomes, effectiveness, rateLimited } = await Promise.all([
-    loadStats(range),
-    loadOutcomes(range),
-    loadEffectiveness(range),
-  ])
-    .then(([stats, outcomes, effectiveness]) => ({
-      stats,
-      outcomes,
-      effectiveness,
-      rateLimited: false as boolean,
-    }))
-    .catch((error: unknown) => {
-      if (error instanceof ApiError && error.status === 429)
-        return {
-          stats: null,
-          outcomes: null,
-          effectiveness: null,
-          rateLimited: true,
-        };
-      throw error;
-    });
+  const session = await requireSession();
+  const [fiscal, { stats, outcomes, effectiveness, rateLimited }] =
+    await Promise.all([
+      loadFiscal(session.user.organizationId),
+      Promise.all([
+        loadStats(range),
+        loadOutcomes(range),
+        loadEffectiveness(range),
+      ])
+        .then(([stats, outcomes, effectiveness]) => ({
+          stats,
+          outcomes,
+          effectiveness,
+          rateLimited: false as boolean,
+        }))
+        .catch((error: unknown) => {
+          if (error instanceof ApiError && error.status === 429)
+            return {
+              stats: null,
+              outcomes: null,
+              effectiveness: null,
+              rateLimited: true,
+            };
+          throw error;
+        }),
+    ]);
 
   return (
     <div className="space-y-6">
@@ -130,7 +148,7 @@ export default async function ReportsPage({
             ? `${formatDate(range.from)} → ${formatDate(range.to)}`
             : "Snapshot of your organization's activity."
         }
-        action={<DateRangeFilter initial={range} />}
+        action={<DateRangeFilter initial={range} fiscal={fiscal} />}
       />
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">

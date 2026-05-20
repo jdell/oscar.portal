@@ -14,19 +14,28 @@ interface Range {
   to: string;
 }
 
+interface FiscalConfig {
+  month: number;
+  day: number;
+}
+
 function fmt(d: Date) {
   return d.toISOString().slice(0, 10);
 }
 
-function presetRange(preset: Preset): Range {
+function presetRange(preset: Preset, fiscal: FiscalConfig): Range {
   const today = new Date();
 
   if (preset === "this-fy") {
-    // Fiscal year: Oct 1 – Sep 30
+    const fyStartThisYear = new Date(
+      today.getFullYear(),
+      fiscal.month - 1,
+      fiscal.day,
+    );
     const fyStart =
-      today.getMonth() >= 9
-        ? new Date(today.getFullYear(), 9, 1)
-        : new Date(today.getFullYear() - 1, 9, 1);
+      today >= fyStartThisYear
+        ? fyStartThisYear
+        : new Date(today.getFullYear() - 1, fiscal.month - 1, fiscal.day);
     return { from: fmt(fyStart), to: fmt(today) };
   }
 
@@ -56,14 +65,18 @@ function presetRange(preset: Preset): Range {
   return { from: fmt(mon), to: fmt(sun) };
 }
 
-function matchPreset(from: string, to: string): Preset | null {
+function matchPreset(
+  from: string,
+  to: string,
+  fiscal: FiscalConfig,
+): Preset | null {
   for (const p of [
     "this-fy",
     "last-quarter",
     "last-month",
     "last-week",
   ] as Preset[]) {
-    const r = presetRange(p);
+    const r = presetRange(p, fiscal);
     if (r.from === from && r.to === to) return p;
   }
   return null;
@@ -78,17 +91,19 @@ const PRESETS: { key: Preset; label: string }[] = [
 
 export function DateRangeFilter({
   initial,
+  fiscal,
 }: {
   initial: { from?: string; to?: string };
+  fiscal: FiscalConfig;
 }) {
   const router = useRouter();
   const [from, setFrom] = useState(initial.from ?? "");
   const [to, setTo] = useState(initial.to ?? "");
   const [customOpen, setCustomOpen] = useState(
-    !matchPreset(initial.from ?? "", initial.to ?? ""),
+    !matchPreset(initial.from ?? "", initial.to ?? "", fiscal),
   );
 
-  const activePreset = matchPreset(from, to);
+  const activePreset = matchPreset(from, to, fiscal);
 
   function navigate(f: string, t: string) {
     const sp = new URLSearchParams();
@@ -98,7 +113,7 @@ export function DateRangeFilter({
   }
 
   function applyPreset(preset: Preset) {
-    const r = presetRange(preset);
+    const r = presetRange(preset, fiscal);
     setFrom(r.from);
     setTo(r.to);
     setCustomOpen(false);

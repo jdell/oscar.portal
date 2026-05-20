@@ -1,3 +1,8 @@
+export interface FiscalConfig {
+  month: number;
+  day: number;
+}
+
 export interface DashboardStats {
   totalParticipants: number;
   totalScreenings: number;
