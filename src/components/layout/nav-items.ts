@@ -10,6 +10,10 @@ import {
   Settings,
   ClipboardList,
   LayoutDashboard,
+  Map,
+  Tag,
+  PhoneCall,
+  Hash,
   type LucideIcon,
 } from "lucide-react";
 
@@ -64,10 +68,34 @@ export const NAV_ITEMS: NavItem[] = [
     matches: (p) => p.startsWith("/locations"),
   },
   {
+    label: "Counties",
+    href: "/counties",
+    icon: Map,
+    matches: (p) => p.startsWith("/counties"),
+  },
+  {
     label: "Surveys",
     href: "/surveys",
     icon: ClipboardList,
     matches: (p) => p.startsWith("/surveys"),
+  },
+  {
+    label: "Referral reasons",
+    href: "/referral-reasons",
+    icon: Tag,
+    matches: (p) => p.startsWith("/referral-reasons"),
+  },
+  {
+    label: "Follow-up reasons",
+    href: "/follow-up-reasons",
+    icon: PhoneCall,
+    matches: (p) => p.startsWith("/follow-up-reasons"),
+  },
+  {
+    label: "Counters",
+    href: "/counters",
+    icon: Hash,
+    matches: (p) => p.startsWith("/counters"),
   },
   {
     label: "Permissions",

@@ -82,7 +82,7 @@ export interface AgencyLocation {
 }
 
 export interface County {
-  id: UUID;
+  id: number;
   name: string;
   state?: string | null;
 }
@@ -249,6 +249,41 @@ export interface ReferralReason {
   id: UUID;
   name: string;
   description?: string | null;
+}
+
+// ---- Admin lookups ported from oscar.cloud ----
+
+export interface Counter {
+  id: number;
+  name: string;
+  key: string;
+  nextNumber: number;
+  maxNumber: number;
+}
+
+export interface ReferralReasonAdmin {
+  id: number;
+  name: string;
+  isActive: boolean;
+}
+
+export interface ClientReferral {
+  id: number;
+  name: string;
+  active: boolean;
+}
+
+export interface FollowUpReason {
+  id: number;
+  description: string;
+  textResourceId: string;
+  position: number;
+  isEditable: boolean;
+  isArchived: boolean;
+  scheduledTime: string;
+  followUpAnswerTypeId: number;
+  expression: string;
+  interactionTypes: string[];
 }
 
 export interface ResourceDetail extends Resource {
