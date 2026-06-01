@@ -14,6 +14,7 @@ import {
   Tag,
   PhoneCall,
   Hash,
+  Send,
   type LucideIcon,
 } from "lucide-react";
 
@@ -84,6 +85,12 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/referral-reasons",
     icon: Tag,
     matches: (p) => p.startsWith("/referral-reasons"),
+  },
+  {
+    label: "Client referrals",
+    href: "/client-referrals",
+    icon: Send,
+    matches: (p) => p.startsWith("/client-referrals"),
   },
   {
     label: "Follow-up reasons",
