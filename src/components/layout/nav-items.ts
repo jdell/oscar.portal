@@ -15,6 +15,7 @@ import {
   PhoneCall,
   Hash,
   Send,
+  KeyRound,
   type LucideIcon,
 } from "lucide-react";
 
@@ -109,6 +110,12 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/permissions",
     icon: Lock,
     matches: (p) => p.startsWith("/permissions"),
+  },
+  {
+    label: "API keys",
+    href: "/api-keys",
+    icon: KeyRound,
+    matches: (p) => p.startsWith("/api-keys"),
   },
   {
     label: "Reports",

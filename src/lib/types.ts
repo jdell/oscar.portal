@@ -273,6 +273,12 @@ export interface ClientReferral {
   active: boolean;
 }
 
+/** Aggregate row: how many participants reference a given client referral. */
+export interface ClientReferralParticipantCount {
+  clientReferralId: number;
+  participantCount: number;
+}
+
 export interface FollowUpReason {
   id: number;
   description: string;

@@ -1,133 +1,166 @@
-import {
-  Activity,
-  AlertCircle,
-  HeartPulse,
-  Users,
-  CheckCircle2,
-  TrendingUp,
-} from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { api, ApiError } from "@/lib/api";
 import { requireSession } from "@/lib/auth";
-import { formatDate } from "@/lib/utils";
-import type {
-  DashboardStats,
-  FiscalConfig,
-  OutcomesSummary,
-  ProgramEffectiveness,
-} from "./types";
-import { DateRangeFilter } from "./date-range-filter";
-import { OutcomeBars } from "./outcome-bars";
-import { AgencyComparison } from "./agency-comparison";
+import { SegmentedControl } from "./report-controls";
+import {
+  REPORT_PERIODS,
+  type AgencyScorecard,
+  type CohortRetention,
+  type DataCompleteness,
+  type EquityDimension,
+  type EquityMetric,
+  type EquityReport,
+  type FollowUpClosure,
+  type FollowUpOperations,
+  type GeographicGroupBy,
+  type GeographicReach,
+  type ReferralFunnel,
+  type ReportPeriod,
+  type ResourceResponsiveness,
+  type ScreeningCompletion,
+  type StaffProductivity,
+} from "./report-types";
+import { FollowUpOperationsPanel } from "./panels/follow-up-operations-panel";
+import { AgencyScorecardPanel } from "./panels/agency-scorecard-panel";
+import { StaffProductivityPanel } from "./panels/staff-productivity-panel";
+import { ScreeningCompletionPanel } from "./panels/screening-completion-panel";
+import { FollowUpClosurePanel } from "./panels/follow-up-closure-panel";
+import { ReferralFunnelPanel } from "./panels/referral-funnel-panel";
+import { ResourceResponsivenessPanel } from "./panels/resource-responsiveness-panel";
+import { EquityPanel } from "./panels/equity-panel";
+import { CohortRetentionPanel } from "./panels/cohort-retention-panel";
+import { GeographicReachPanel } from "./panels/geographic-reach-panel";
+import { DataCompletenessPanel } from "./panels/data-completeness-panel";
 
-interface RangeParams {
-  from?: string;
-  to?: string;
+interface ReportSearchParams {
+  period?: string;
+  equityDimension?: string;
+  equityMetric?: string;
+  geo?: string;
 }
 
-async function loadFiscal(orgId: string): Promise<FiscalConfig> {
-  try {
-    const config = await api.get<{ defaults: { fiscal: FiscalConfig } }>(
-      `/organizations/${orgId}/tenant-config`,
-    );
-    return config.defaults.fiscal;
-  } catch {
-    return { month: 7, day: 1 };
-  }
+const PERIOD_VALUES: ReportPeriod[] = ["7d", "30d", "90d", "365d"];
+const EQUITY_DIMENSION_VALUES: EquityDimension[] = [
+  "race",
+  "gender",
+  "language",
+  "family-income",
+  "years-in-us",
+  "education",
+];
+const EQUITY_METRIC_VALUES: EquityMetric[] = [
+  "screening-completion",
+  "referral-completion",
+  "followup-closure",
+];
+const GEO_VALUES: GeographicGroupBy[] = ["city", "zip"];
+
+function oneOf<T extends string>(value: string | undefined, allowed: T[], fallback: T): T {
+  return allowed.includes(value as T) ? (value as T) : fallback;
 }
 
-async function loadStats(range: RangeParams): Promise<DashboardStats | null> {
+interface SafeResult<T> {
+  data: T | null;
+  rateLimited: boolean;
+}
+
+async function safe<T>(promise: Promise<T>): Promise<SafeResult<T>> {
   try {
-    return await api.get<DashboardStats>("/dashboard/stats", {
-      searchParams: { from: range.from, to: range.to },
-    });
+    return { data: await promise, rateLimited: false };
   } catch (error) {
     if (error instanceof ApiError) {
-      if (error.status === 429) throw error;
-      console.error("dashboard/stats failed", error.status);
+      if (error.status === 429) return { data: null, rateLimited: true };
+      console.error("admin/reports failed", error.status);
+    } else {
+      console.error("admin/reports failed", error);
     }
-    return null;
-  }
-}
-
-async function loadOutcomes(
-  range: RangeParams,
-): Promise<OutcomesSummary | null> {
-  try {
-    return await api.get<OutcomesSummary>("/analytics/outcomes/summary", {
-      searchParams: { from: range.from, to: range.to },
-    });
-  } catch (error) {
-    if (error instanceof ApiError) {
-      if (error.status === 429) throw error;
-      console.error("outcomes/summary failed", error.status);
-    }
-    return null;
-  }
-}
-
-async function loadEffectiveness(
-  range: RangeParams,
-): Promise<ProgramEffectiveness | null> {
-  try {
-    return await api.get<ProgramEffectiveness>(
-      "/analytics/program-effectiveness",
-      { searchParams: { from: range.from, to: range.to } },
-    );
-  } catch (error) {
-    if (error instanceof ApiError) {
-      if (error.status === 429) throw error;
-      console.error("program-effectiveness failed", error.status);
-    }
-    return null;
+    return { data: null, rateLimited: false };
   }
 }
 
 export default async function ReportsPage({
   searchParams,
 }: {
-  searchParams: Promise<RangeParams>;
+  searchParams: Promise<ReportSearchParams>;
 }) {
   const sp = await searchParams;
-  const lastYear = new Date().getFullYear() - 1;
-  const range: RangeParams = {
-    from: sp.from ?? `${lastYear}-01-01`,
-    to: sp.to ?? `${lastYear}-12-31`,
-  };
+  const period = oneOf<ReportPeriod>(sp.period, PERIOD_VALUES, "7d");
+  const equityDimension = oneOf<EquityDimension>(
+    sp.equityDimension,
+    EQUITY_DIMENSION_VALUES,
+    "race",
+  );
+  const equityMetric = oneOf<EquityMetric>(
+    sp.equityMetric,
+    EQUITY_METRIC_VALUES,
+    "screening-completion",
+  );
+  const geo = oneOf<GeographicGroupBy>(sp.geo, GEO_VALUES, "city");
 
-  const session = await requireSession();
-  const [fiscal, { stats, outcomes, effectiveness, rateLimited }] =
-    await Promise.all([
-      loadFiscal(session.user.organizationId),
-      Promise.all([
-        loadStats(range),
-        loadOutcomes(range),
-        loadEffectiveness(range),
-      ])
-        .then(([stats, outcomes, effectiveness]) => ({
-          stats,
-          outcomes,
-          effectiveness,
-          rateLimited: false as boolean,
-        }))
-        .catch((error: unknown) => {
-          if (error instanceof ApiError && error.status === 429)
-            return {
-              stats: null,
-              outcomes: null,
-              effectiveness: null,
-              rateLimited: true,
-            };
-          throw error;
-        }),
-    ]);
+  await requireSession();
+
+  const results = await Promise.all([
+    safe(api.get<FollowUpOperations>("/admin/reports/follow-up-operations")),
+    safe(
+      api.get<AgencyScorecard>("/admin/reports/agency-scorecard", {
+        searchParams: { period },
+      }),
+    ),
+    safe(
+      api.get<StaffProductivity>("/admin/reports/staff-productivity", {
+        searchParams: { period },
+      }),
+    ),
+    safe(
+      api.get<ScreeningCompletion>("/admin/reports/screening-completion", {
+        searchParams: { period },
+      }),
+    ),
+    safe(
+      api.get<FollowUpClosure>("/admin/reports/follow-up-closure", {
+        searchParams: { period },
+      }),
+    ),
+    safe(
+      api.get<ReferralFunnel>("/admin/reports/referral-funnel", {
+        searchParams: { period },
+      }),
+    ),
+    safe(
+      api.get<ResourceResponsiveness>("/admin/reports/resource-responsiveness", {
+        searchParams: { period },
+      }),
+    ),
+    safe(
+      api.get<EquityReport>("/admin/reports/equity", {
+        searchParams: { dimension: equityDimension, metric: equityMetric },
+      }),
+    ),
+    safe(api.get<CohortRetention>("/admin/reports/cohort-retention")),
+    safe(
+      api.get<GeographicReach>("/admin/reports/geographic-reach", {
+        searchParams: { groupBy: geo },
+      }),
+    ),
+    safe(api.get<DataCompleteness>("/admin/reports/data-completeness")),
+  ]);
+
+  const rateLimited = results.some((r) => r.rateLimited);
+  const [
+    operations,
+    scorecard,
+    productivity,
+    screening,
+    closure,
+    funnel,
+    resource,
+    equity,
+    cohort,
+    geographic,
+    completeness,
+  ] = results;
 
   return (
     <div className="space-y-6">
@@ -141,123 +174,37 @@ export default async function ReportsPage({
           </AlertDescription>
         </Alert>
       )}
+
       <PageHeader
         title="Reports"
-        description={
-          range.from && range.to
-            ? `${formatDate(range.from)} → ${formatDate(range.to)}`
-            : "Snapshot of your organization's activity."
+        description="Outcomes, equity, and operational performance for your organization."
+        action={
+          <SegmentedControl
+            paramKey="period"
+            value={period}
+            options={REPORT_PERIODS}
+            ariaLabel="Reporting period"
+          />
         }
-        action={<DateRangeFilter initial={range} fiscal={fiscal} />}
       />
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Stat
-          icon={<Users size={16} />}
-          label="Participants"
-          value={stats?.totalParticipants ?? 0}
+      <div className="grid gap-6">
+        <FollowUpOperationsPanel report={operations.data} />
+        <AgencyScorecardPanel report={scorecard.data} />
+        <StaffProductivityPanel report={productivity.data} />
+        <ScreeningCompletionPanel report={screening.data} />
+        <FollowUpClosurePanel report={closure.data} />
+        <ReferralFunnelPanel funnel={funnel.data} />
+        <ResourceResponsivenessPanel report={resource.data} />
+        <EquityPanel
+          report={equity.data}
+          dimension={equityDimension}
+          metric={equityMetric}
         />
-        <Stat
-          icon={<HeartPulse size={16} />}
-          label="Screenings"
-          value={stats?.totalScreenings ?? 0}
-        />
-        <Stat
-          icon={<CheckCircle2 size={16} />}
-          label="Follow-ups"
-          value={stats?.totalFollowUps ?? 0}
-        />
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="flex items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground">
-              <TrendingUp size={16} />
-              Avg health score
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold">
-              {stats ? stats.averageHealthScore.toFixed(1) : "—"}
-              <span className="text-sm font-normal text-muted-foreground">
-                {" "}
-                / 100
-              </span>
-            </p>
-            {stats && (
-              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-sky-600"
-                  style={{
-                    width: `${Math.min(100, Math.max(0, stats.averageHealthScore))}%`,
-                  }}
-                />
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-1">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-sm">
-              <Activity size={14} className="text-sky-600" />
-              Outcomes summary
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {outcomes && outcomes.buckets.length > 0 ? (
-              <OutcomeBars outcomes={outcomes} />
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                No outcome data for this range.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-sm">Agency comparison</CardTitle>
-            <p className="text-xs text-muted-foreground">
-              {effectiveness
-                ? `${effectiveness.byAgency.length} agencies`
-                : "—"}
-            </p>
-          </CardHeader>
-          <CardContent>
-            {effectiveness && effectiveness.byAgency.length > 0 ? (
-              <AgencyComparison rows={effectiveness.byAgency} />
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                No agency data for this range.
-              </p>
-            )}
-          </CardContent>
-        </Card>
+        <CohortRetentionPanel report={cohort.data} />
+        <GeographicReachPanel report={geographic.data} groupBy={geo} />
+        <DataCompletenessPanel report={completeness.data} />
       </div>
     </div>
-  );
-}
-
-function Stat({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: number;
-}) {
-  return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="flex items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground">
-          {icon}
-          {label}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <p className="text-3xl font-bold">{value.toLocaleString()}</p>
-      </CardContent>
-    </Card>
   );
 }

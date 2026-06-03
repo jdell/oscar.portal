@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Eye, MoreHorizontal, Pencil, Trash2, X } from "lucide-react";
+import { ArrowUpDown, Eye, MoreHorizontal, Pencil, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { DataTable } from "@/components/data-table";
 import { Badge } from "@/components/ui/badge";
@@ -27,7 +27,13 @@ import type { ClientReferral } from "@/lib/types";
 
 type StatusFilter = "all" | "active" | "inactive";
 
-export function ClientReferralsTable({ data }: { data: ClientReferral[] }) {
+export function ClientReferralsTable({
+  data,
+  counts = {},
+}: {
+  data: ClientReferral[];
+  counts?: Record<number, number>;
+}) {
   const router = useRouter();
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [pendingDelete, setPendingDelete] = useState<ClientReferral | null>(
@@ -85,6 +91,25 @@ export function ClientReferralsTable({ data }: { data: ClientReferral[] }) {
         ),
       },
       {
+        id: "participants",
+        accessorFn: (r) => counts[r.id] ?? 0,
+        header: ({ column }) => (
+          <button
+            type="button"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            className="inline-flex items-center gap-1 hover:text-foreground"
+          >
+            Participants
+            <ArrowUpDown className="h-3 w-3" />
+          </button>
+        ),
+        cell: ({ row }) => (
+          <span className="tabular-nums">
+            {(counts[row.original.id] ?? 0).toLocaleString()}
+          </span>
+        ),
+      },
+      {
         id: "actions",
         header: "",
         cell: ({ row }) => {
@@ -130,7 +155,7 @@ export function ClientReferralsTable({ data }: { data: ClientReferral[] }) {
         },
       },
     ],
-    [router],
+    [router, counts],
   );
 
   return (
