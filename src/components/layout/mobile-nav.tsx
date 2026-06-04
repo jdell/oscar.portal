@@ -39,6 +39,8 @@ export function MobileNav({ orgName }: { orgName: string }) {
               const active = item.matches
                 ? item.matches(pathname)
                 : pathname === item.href;
+              const showChildren = !!item.children && item.children.length > 0;
+              const filled = active && !showChildren;
               return (
                 <li key={item.href}>
                   <Link
@@ -46,14 +48,41 @@ export function MobileNav({ orgName }: { orgName: string }) {
                     onClick={() => setOpen(false)}
                     className={cn(
                       "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium",
-                      active
+                      filled
                         ? "bg-sky-600 text-white"
-                        : "hover:bg-accent hover:text-accent-foreground",
+                        : active
+                          ? "text-sky-700"
+                          : "hover:bg-accent hover:text-accent-foreground",
                     )}
                   >
                     <Icon size={18} />
                     <span>{item.label}</span>
                   </Link>
+                  {showChildren && active && (
+                    <ul className="mt-1 space-y-1 border-l pl-3 ml-4">
+                      {item.children!.map((child) => {
+                        const childActive = child.matches
+                          ? child.matches(pathname)
+                          : pathname === child.href;
+                        return (
+                          <li key={child.href}>
+                            <Link
+                              href={child.href}
+                              onClick={() => setOpen(false)}
+                              className={cn(
+                                "block rounded-md px-3 py-1.5 text-sm",
+                                childActive
+                                  ? "bg-sky-600 text-white font-medium"
+                                  : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                              )}
+                            >
+                              {child.label}
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
                 </li>
               );
             })}

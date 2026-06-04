@@ -12,6 +12,7 @@ export function CohortRetentionPanel({
     ? {
         filename: "cohort-retention",
         headers: [
+          "Agency",
           "Cohort",
           "Start",
           "Enrolled",
@@ -22,6 +23,7 @@ export function CohortRetentionPanel({
           "Completion %",
         ],
         rows: report.cohorts.map((r) => [
+          r.agencyName,
           r.pid,
           monthYear(r.startDate),
           r.enrolled,
@@ -45,6 +47,7 @@ export function CohortRetentionPanel({
           rows={report.cohorts}
           rowKey={(r) => r.cohortId}
           columns={[
+            { header: "Agency", cell: (r) => r.agencyName },
             { header: "Cohort", cell: (r) => `#${r.pid}` },
             { header: "Start", cell: (r) => monthYear(r.startDate) },
             { header: "Enrolled", align: "right", cell: (r) => r.enrolled },
