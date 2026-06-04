@@ -52,15 +52,22 @@ export function Sidebar({ orgName, userDisplayName }: SidebarProps) {
             const active = item.matches
               ? item.matches(pathname)
               : pathname === item.href;
+            const showChildren =
+              !collapsed && !!item.children && item.children.length > 0;
+            // When a parent has a visible submenu, the filled highlight moves to
+            // the active child; the parent reads as the active section instead.
+            const filled = active && !showChildren;
             return (
               <li key={item.href}>
                 <Link
                   href={item.href}
                   className={cn(
                     "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                    active
+                    filled
                       ? "bg-sky-600 text-white"
-                      : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                      : active
+                        ? "text-sky-700"
+                        : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
                     collapsed && "justify-center px-2",
                   )}
                   title={collapsed ? item.label : undefined}
@@ -68,6 +75,30 @@ export function Sidebar({ orgName, userDisplayName }: SidebarProps) {
                   <Icon size={18} className="shrink-0" />
                   {!collapsed && <span>{item.label}</span>}
                 </Link>
+                {showChildren && active && (
+                  <ul className="mt-1 space-y-1 border-l border-sidebar-border pl-3 ml-4">
+                    {item.children!.map((child) => {
+                      const childActive = child.matches
+                        ? child.matches(pathname)
+                        : pathname === child.href;
+                      return (
+                        <li key={child.href}>
+                          <Link
+                            href={child.href}
+                            className={cn(
+                              "block rounded-md px-3 py-1.5 text-sm transition-colors",
+                              childActive
+                                ? "bg-sky-600 text-white font-medium"
+                                : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                            )}
+                          >
+                            {child.label}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
               </li>
             );
           })}

@@ -16,6 +16,8 @@ import {
   Hash,
   Send,
   KeyRound,
+  LineChart,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 
@@ -24,6 +26,7 @@ export interface NavItem {
   href: string;
   icon: LucideIcon;
   matches?: (pathname: string) => boolean;
+  children?: NavItem[];
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -122,6 +125,26 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/reports",
     icon: BarChart3,
     matches: (p) => p.startsWith("/reports"),
+    children: [
+      {
+        label: "Outcomes",
+        href: "/reports/outcomes",
+        icon: LineChart,
+        matches: (p) => p.startsWith("/reports/outcomes"),
+      },
+      {
+        label: "Equity & reach",
+        href: "/reports/equity-reach",
+        icon: Users,
+        matches: (p) => p.startsWith("/reports/equity-reach"),
+      },
+      {
+        label: "Operations & quality",
+        href: "/reports/operations",
+        icon: Wrench,
+        matches: (p) => p.startsWith("/reports/operations"),
+      },
+    ],
   },
   {
     label: "Settings",

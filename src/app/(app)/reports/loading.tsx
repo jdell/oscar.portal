@@ -1,11 +1,12 @@
-import { PageHeaderSkeleton } from "@/components/page-header-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
+// Fills the {children} slot of the reports layout while a group page loads —
+// the shared header + tab strip stay mounted, so no page-header skeleton here.
 export default function ReportsLoading() {
   return (
     <div className="space-y-6">
-      <PageHeaderSkeleton hasAction />
+      <Skeleton className="h-4 w-80" />
 
       <div className="grid gap-6">
         {Array.from({ length: 4 }).map((_, i) => (

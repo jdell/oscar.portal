@@ -104,6 +104,8 @@ export interface EquityReport {
 
 // ===== Cohort engagement & retention =====
 export interface CohortRetentionRow {
+  agencyId: number;
+  agencyName: string;
   cohortId: string;
   pid: number;
   startDate: string;
