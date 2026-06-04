@@ -5,15 +5,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { TableCell, TableHead, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { ReportTablePager } from "./report-table-pager";
 
 /**
  * Shared shell for a single report panel — a card with a title, optional
@@ -77,63 +71,64 @@ export interface ReportColumn<T> {
   className?: string;
 }
 
-/** Lightweight presentational table for report rows. */
+/**
+ * Lightweight presentational table for report rows. Rows are rendered here on
+ * the server (so each column's `cell` function runs server-side) and the
+ * resulting row elements are handed to a client paginator — this keeps the
+ * non-serializable `cell` functions off the server→client boundary while still
+ * giving every report table client-side pagination. The pager only appears once
+ * the data exceeds `pageSize` (default 10), matching oscar.cloud.
+ */
 export function ReportTable<T>({
   columns,
   rows,
   rowKey,
   empty = "No data for this range.",
+  pageSize = 10,
 }: {
   columns: ReportColumn<T>[];
   rows: T[];
   rowKey: (row: T, index: number) => string | number;
   empty?: string;
+  pageSize?: number;
 }) {
-  return (
-    <div className="overflow-x-auto rounded-md border">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            {columns.map((c) => (
-              <TableHead
-                key={c.header}
-                className={cn(c.align === "right" && "text-right")}
-              >
-                {c.header}
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.length === 0 ? (
-            <TableRow>
-              <TableCell
-                colSpan={columns.length}
-                className="h-20 text-center text-muted-foreground"
-              >
-                {empty}
-              </TableCell>
-            </TableRow>
-          ) : (
-            rows.map((row, i) => (
-              <TableRow key={rowKey(row, i)}>
-                {columns.map((c) => (
-                  <TableCell
-                    key={c.header}
-                    className={cn(
-                      c.align === "right" && "text-right tabular-nums",
-                      c.className,
-                    )}
-                  >
-                    {c.cell(row)}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))
+  const headerRow = (
+    <TableRow>
+      {columns.map((c) => (
+        <TableHead
+          key={c.header}
+          className={cn(c.align === "right" && "text-right")}
+        >
+          {c.header}
+        </TableHead>
+      ))}
+    </TableRow>
+  );
+
+  const bodyRows = rows.map((row, i) => (
+    <TableRow key={rowKey(row, i)}>
+      {columns.map((c) => (
+        <TableCell
+          key={c.header}
+          className={cn(
+            c.align === "right" && "text-right tabular-nums",
+            c.className,
           )}
-        </TableBody>
-      </Table>
-    </div>
+        >
+          {c.cell(row)}
+        </TableCell>
+      ))}
+    </TableRow>
+  ));
+
+  return (
+    <ReportTablePager
+      headerRow={headerRow}
+      bodyRows={bodyRows}
+      columnCount={columns.length}
+      empty={empty}
+      pageSize={pageSize}
+    />
   );
 }
 

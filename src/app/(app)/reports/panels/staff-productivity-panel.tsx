@@ -43,6 +43,7 @@ export function StaffProductivityPanel({
           <ReportTable
             rows={report.rows}
             rowKey={(r) => r.staffMemberId}
+            pageSize={12}
             columns={[
               { header: "Staff", cell: (r) => r.staffName },
               {

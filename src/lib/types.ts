@@ -514,3 +514,11 @@ export interface Survey {
   updatedAt?: string;
   questions: SurveyQuestion[];
 }
+
+// Aggregate share/completion metrics for the org's surveys.
+// Mirrors oscar.apii SurveyShareSummaryDto (GET /surveys/share-summary).
+export interface SurveyShareSummary {
+  totalShared: number; // survey links sent to participants
+  totalCompleted: number; // links the participant completed
+  completionRate: number; // 0..1
+}

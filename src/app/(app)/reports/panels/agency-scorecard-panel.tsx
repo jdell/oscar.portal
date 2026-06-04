@@ -42,6 +42,7 @@ export function AgencyScorecardPanel({
         <ReportTable
           rows={report.rows}
           rowKey={(r) => r.agencyId}
+          pageSize={12}
           columns={[
             { header: "Agency", cell: (r) => r.agencyName },
             { header: "Participants", align: "right", cell: (r) => r.participants },

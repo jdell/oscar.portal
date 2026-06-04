@@ -30,11 +30,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { formatDate } from "@/lib/utils";
-import type { Survey } from "@/lib/types";
+import type { Survey, SurveyShareSummary } from "@/lib/types";
 
 type StatusFilter = "all" | "active" | "inactive";
 
-export function SurveysTable({ data }: { data: Survey[] }) {
+export function SurveysTable({
+  data,
+  shareSummary,
+}: {
+  data: Survey[];
+  shareSummary?: SurveyShareSummary | null;
+}) {
   const router = useRouter();
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [confirmTarget, setConfirmTarget] = useState<Survey | null>(null);
@@ -50,6 +56,9 @@ export function SurveysTable({ data }: { data: Survey[] }) {
     const active = data.filter((s) => s.active).length;
     return { total: data.length, active, inactive: data.length - active };
   }, [data]);
+
+  const completionRate =
+    shareSummary != null ? Math.round(shareSummary.completionRate * 100) : null;
 
   async function handleDelete(survey: Survey) {
     setDeletingId(survey.id);
@@ -155,16 +164,29 @@ export function SurveysTable({ data }: { data: Survey[] }) {
         },
       },
     ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [deletingId, router],
   );
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <SummaryCard label="Total surveys" value={stats.total} />
         <SummaryCard label="Active" value={stats.active} accent="emerald" />
-        <SummaryCard label="Inactive" value={stats.inactive} accent="slate" />
+        <SummaryCard
+          label="Shared"
+          value={shareSummary?.totalShared ?? "—"}
+          accent="sky"
+        />
+        <SummaryCard
+          label="Completed"
+          value={shareSummary?.totalCompleted ?? "—"}
+          accent="amber"
+          hint={
+            completionRate != null
+              ? `${completionRate}% completion rate`
+              : undefined
+          }
+        />
       </div>
 
       <div className="flex flex-wrap items-end gap-3">
@@ -242,25 +264,30 @@ function SummaryCard({
   label,
   value,
   accent,
+  hint,
 }: {
   label: string;
-  value: number;
-  accent?: "emerald" | "slate";
+  value: number | string;
+  accent?: "emerald" | "slate" | "sky" | "amber";
+  hint?: string;
 }) {
   const ring =
     accent === "emerald"
       ? "ring-emerald-200 bg-emerald-50/40"
       : accent === "slate"
         ? "ring-slate-200 bg-slate-50/40"
-        : "ring-sky-200 bg-sky-50/40";
+        : accent === "amber"
+          ? "ring-amber-200 bg-amber-50/40"
+          : "ring-sky-200 bg-sky-50/40";
   return (
     <div className={`rounded-lg border bg-card p-4 ring-1 ring-inset ${ring}`}>
       <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
         {label}
       </div>
       <div className="mt-1 text-2xl font-bold tabular-nums">
-        {value.toLocaleString()}
+        {typeof value === "number" ? value.toLocaleString() : value}
       </div>
+      {hint && <div className="mt-0.5 text-xs text-muted-foreground">{hint}</div>}
     </div>
   );
 }

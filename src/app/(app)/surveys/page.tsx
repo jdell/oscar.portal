@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { api, ApiError } from "@/lib/api";
-import type { Survey } from "@/lib/types";
+import type { Survey, SurveyShareSummary } from "@/lib/types";
 import { SurveysTable } from "./surveys-table";
 
 async function loadSurveys(): Promise<Survey[]> {
@@ -20,14 +20,33 @@ async function loadSurveys(): Promise<Survey[]> {
   }
 }
 
+// Share/completion KPIs are best-effort: a failure here (incl. rate limiting)
+// must not take down the surveys list, so we just fall back to no summary.
+async function loadShareSummary(): Promise<SurveyShareSummary | null> {
+  try {
+    return await api.get<SurveyShareSummary>("/surveys/share-summary");
+  } catch (error) {
+    if (error instanceof ApiError) {
+      console.error("survey share-summary fetch failed", error.status);
+    } else {
+      console.error("survey share-summary fetch failed", error);
+    }
+    return null;
+  }
+}
+
 export default async function SurveysPage() {
-  const { data: surveys, rateLimited } = await loadSurveys()
-    .then((data) => ({ data, rateLimited: false as boolean }))
-    .catch((error: unknown) => {
-      if (error instanceof ApiError && error.status === 429)
-        return { data: [] as Survey[], rateLimited: true };
-      throw error;
-    });
+  const [surveysResult, shareSummary] = await Promise.all([
+    loadSurveys()
+      .then((data) => ({ data, rateLimited: false as boolean }))
+      .catch((error: unknown) => {
+        if (error instanceof ApiError && error.status === 429)
+          return { data: [] as Survey[], rateLimited: true };
+        throw error;
+      }),
+    loadShareSummary(),
+  ]);
+  const { data: surveys, rateLimited } = surveysResult;
 
   return (
     <div>
@@ -52,7 +71,7 @@ export default async function SurveysPage() {
           </AlertDescription>
         </Alert>
       )}
-      <SurveysTable data={surveys} />
+      <SurveysTable data={surveys} shareSummary={shareSummary} />
     </div>
   );
 }
