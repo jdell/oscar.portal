@@ -1,3 +1,15 @@
+# ⚠️ DEPRECATED — superseded by `oscar-admin`
+
+> This Next.js org-admin portal has been **migrated into the `oscar.cloud` NX monorepo**
+> as the Angular **`oscar-admin`** app, deployed via **Azure Static Web Apps**. All new
+> work happens there — **do not start new features in this repository.**
+>
+> This repo will be set to **Archived** (read-only) once parity verification and the
+> `admin.cpc-oscar.org` DNS cutover are complete. Tracking: `oscar.cloud/CONSOLIDATION_PLAN.md`
+> (Phases 4–5).
+
+---
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
